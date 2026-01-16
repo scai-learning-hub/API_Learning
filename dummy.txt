@@ -1,0 +1,849 @@
+import BoxReveal from '@/components/magicui/box-reveal'
+import React, { useState } from 'react';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { ChevronDown } from 'lucide-react';
+
+// Timeline dot component
+const Dot = () => (
+  <div className="z-10 absolute left-[-9px] top-[25px] flex justify-center items-center w-[18px] h-[18px] bg-white border-2 border-[#8C263C] rounded-full">
+    <div className="w-[12px] h-[12px] bg-white border-2 border-[#8C263C] rounded-full"></div>
+  </div>
+)
+
+// Agentic AI curriculum: Section → Module → Topics & Subtopics
+const curriculumData: Record<string, Record<string, { name: string; subtopics: string[] }[]>> = {
+ 
+  "DevOps & Infra Automation for AI Systems": {
+    "Module 1: Python for Infra Scripting and Async API Orchestration": [
+      {
+        "name": "Python Automation for AI Workflows",
+        "subtopics": [
+          "Writing Python scripts to automate model deployments, vector DB updates, and evaluation pipelines",
+          "Using asyncio, httpx, and aiohttp for concurrent API calls to LLMs and tools",
+          "Implementing retry logic, backoff strategies, and timeout handling in real-time AI workflows"
+        ]
+      }
+    ],
+    "Module 2: Docker, Git, and Kubernetes for AI Workloads": [
+      {
+        "name": "Containerization and Deployment Basics",
+        "subtopics": [
+          "Creating Dockerfiles for LangChain apps, RAG APIs, and inference endpoints",
+          "Versioning prompts, model weights, and configs using Git",
+          "Running and scaling AI services using Kubernetes pods, deployments, services, and volumes"
+        ]
+      }
+    ],
+    "Module 3: CI/CD Pipelines Using GitHub Actions and GitLab CI": [
+      {
+        "name": "Automating LLMOps Deployments",
+        "subtopics": [
+          "Setting up CI pipelines to deploy updated models, prompts, or vector retrievers",
+          "Triggering deployments on commit, merge, or version changes",
+          "Running latency benchmarks, validation tests, and Slack/Discord notifications"
+        ]
+      }
+    ],
+    "Module 4: Infrastructure as Code with Terraform and Kustomize": [
+      {
+        "name": "Reproducible Infra Setup for AI Systems",
+        "subtopics": [
+          "Using Terraform to provision GPU-backed infra for LLM and RAG services",
+          "Creating environment-specific deployment overlays with Kustomize",
+          "Combining Helm + Kustomize for modular and rollback-safe multi-service AI deployments"
+        ]
+      }
+    ]
+  }
+,
+
+
+  "Model Packaging, Serialization & Artifact Management": {
+    "Module 1: MLflow 3.0 and Registries": [
+      {
+        "name": "Model & Prompt Versioning",
+        "subtopics": [
+          "Tracking model + prompt + evaluation metadata in unified MLflow runs",
+          "Comparing experiments, model lineage, and performance over time",
+          "Using MLflow stages (staging, production) and tagging for deployment workflows"
+        ]
+      }
+    ],
+    "Module 2: Artifact Management Tools": [
+      {
+        "name": "Version Control with DVC & HF Hub",
+        "subtopics": [
+          "Tracking model and data artifacts using DVC pipelines",
+          "Pushing and retrieving model versions from Hugging Face Hub",
+          "Implementing team-based workflows with collaborative version locking"
+        ]
+      }
+    ],
+    "Module 3: Safe Serialization Techniques": [
+      {
+        "name": "Deployment-Ready Model Formats",
+        "subtopics": [
+          "Using safetensors for secure and memory-efficient model distribution",
+          "Exporting models in ONNX format for cross-platform compatibility",
+          "Correctly merging LoRA and QLoRA adapters with base models for optimized serving",
+          "Ensuring format compatibility with frameworks like vLLM, TGI, DeepSpeed, and ONNX Runtime"
+        ]
+      }
+    ]
+  },
+  
+  "AI Workload Orchestration Patterns": {
+    "Module 1: Workflow Orchestration for AI Pipelines": [
+      {
+        "name": "DAG-based Orchestration",
+        "subtopics": [
+          "Using Airflow, Prefect, or Dagster to schedule AI workflows",
+          "Defining reproducible pipelines for retraining, reindexing, and evaluations",
+          "Monitoring task logs, retries, and audit trails",
+          "Triggering workflows on events like prompt or data updates",
+          "Parameterizing DAGs for multi-tenant GenAI operations"
+        ]
+      }
+    ],
+    "Module 2: Real-Time vs Batch vs Scheduled Execution": [
+      {
+        "name": "Execution Strategy Design",
+        "subtopics": [
+          "Designing pipelines for real-time, batch, and scheduled workloads",
+          "Using event-driven and cron-based triggers",
+          "Allocating compute based on workload type (GPU vs CPU)"
+        ]
+      }
+    ],
+    "Module 3: Use Cases and Patterns": [
+      {
+        "name": "Reusable Orchestration Scenarios",
+        "subtopics": [
+          "Automating weekly retriever evaluations and RAG reindexing with TTL",
+          "Handling pipeline failure with alerts and fallback flows",
+          "Cross-cloud or hybrid workload orchestration using modular DAGs",
+          "Versioning pipeline flows for rollback and historical comparison"
+        ]
+      }
+    ]
+  }
+
+,
+
+  "High-Performance Model Serving": {
+    "Module 1: vLLM for High-Throughput Inference": [
+      {
+        "name": "Serving with vLLM",
+        "subtopics": [
+          "Using PagedAttention for long-context model performance",
+          "Leveraging tensor parallelism for multi-GPU utilization",
+          "Dynamic batching for throughput and latency balance",
+          "Optimized deployment for streaming LLM use cases"
+        ]
+      }
+    ],
+    "Module 2: TGI vs vLLM: Choosing the Right Engine": [
+      {
+        "name": "Inference Tool Comparison",
+        "subtopics": [
+          "Comparing TGI and vLLM on latency, model support, and throughput",
+          "When to choose TGI vs vLLM based on use case",
+          "Benchmarking response time using varied input lengths",
+          "Trade-offs in tokenizer support and ecosystem integration"
+        ]
+      }
+    ],
+    "Module 3: DeepSpeed Inference Integration": [
+      {
+        "name": "Optimizing with DeepSpeed",
+        "subtopics": [
+          "Using DeepSpeed for efficient large model serving",
+          "Applying quantization-aware optimizations",
+          "Configuring pipeline parallelism and memory compression",
+          "Integrating DeepSpeed into standalone or vLLM setups"
+        ]
+      }
+    ],
+    "Module 4: Inference Benchmarking & Profiling": [
+      {
+        "name": "Performance Evaluation Techniques",
+        "subtopics": [
+          "Measuring latency, throughput, and token generation speed",
+          "Using tools like nvtop, nvidia-smi, Langtrace, and Prometheus",
+          "Profiling CUDA memory and GPU utilization",
+          "Identifying response lag and optimization bottlenecks"
+        ]
+      }
+    ]
+  }
+
+,
+
+
+  "Serving Infrastructure: KServe, Ray Serve, LitServe": {
+    "Module 1: KServe for Multi-Model Workloads": [
+      {
+        "name": "KServe-Based GenAI Serving",
+        "subtopics": [
+          "Deploying multiple models using KServe on GPU clusters",
+          "Using traffic splitting and model versioning in KServe",
+          "Running vLLM or TGI containers inside the KServe framework",
+          "Autoscaling and GPU sharing for multi-tenant AI systems"
+        ]
+      }
+    ],
+    "Module 2: Streaming APIs with LitServe": [
+      {
+        "name": "LitServe Streaming Deployments",
+        "subtopics": [
+          "Serving OpenAI-compatible APIs using LitServe",
+          "Customizing model parameters via API interface",
+          "Enabling streaming generation with vLLM/DeepSpeed",
+          "Tuning latency and concurrency using Uvicorn workers"
+        ]
+      }
+    ],
+    "Module 3: Async DAG-Based Serving with Ray Serve": [
+      {
+        "name": "Ray DAG for LLM Workflows",
+        "subtopics": [
+          "Building async inference pipelines using Ray Serve",
+          "Serving agentic chains with LangChain or AutoGen",
+          "Scaling horizontally with Ray clusters",
+          "Managing Python class-based DAG deployments"
+        ]
+      }
+    ],
+    "Module 4: Helm-Based Deployment Strategies": [
+      {
+        "name": "Using Helm for GenAI Deployments",
+        "subtopics": [
+          "Creating modular Helm charts for vLLM, Qdrant, LangServe, KServe",
+          "Managing dev/staging/prod configurations via values.yaml",
+          "Integrating secrets, autoscaling rules, and observability in Helm templates",
+          "Enabling rollback, config isolation, and versioned deployments"
+        ]
+      }
+    ]
+  }
+,
+
+
+
+  "LLMOps Lifecycle – PromptOps & ModelOps": {
+    "Module 1: Prompt Logging & Registry": [
+      {
+        "name": "Tracking Prompt Chains and Evaluations",
+        "subtopics": [
+          "Logging prompt inputs, outputs, and intermediate steps",
+          "Capturing evaluator scores and prompt-response traces",
+          "Storing prompt templates in registries (MLflow, LangSmith)",
+          "Versioning and rollback of production prompts"
+        ]
+      }
+    ],
+    "Module 2: Prompt Registry Management": [
+      {
+        "name": "Organizing and Controlling Prompt Lifecycles",
+        "subtopics": [
+          "Registering and tagging prompt templates",
+          "Template diffing and historical change tracking",
+          "Alias resolution and controlled access",
+          "Organizing production-safe prompt bundles"
+        ]
+      }
+    ],
+    "Module 3: Model Lineage & Integration": [
+      {
+        "name": "Version Control for Model Variants",
+        "subtopics": [
+          "Tracking model evolution: fine-tuned, distilled, merged versions",
+          "Maintaining compatibility between models and prompt sets",
+          "Logging training metadata, config flags, and endpoints",
+          "Lifecycle tagging for staging, prod, archived models"
+        ]
+      }
+    ],
+    "Module 4: MLflow GenAI Viewer Integration": [
+      {
+        "name": "Visualizing and Closing the Feedback Loop",
+        "subtopics": [
+          "Viewing GenAI prompt-response chains in MLflow",
+          "Linking feedback (thumbs, tags) to prompt updates",
+          "Displaying evaluator scores and generation stats",
+          "Tracking agentic behavior and response drift"
+        ]
+      }
+    ]
+  }
+
+,
+
+
+
+  "RAGOps – Retrieval-Augmented Generation Infrastructure & Evaluation": {
+    "Module 1: DAG-Based RAG Scheduling": [
+      {
+        "name": "Automating Retrieval Pipelines",
+        "subtopics": [
+          "Using Airflow/Prefect to schedule document ingestion and indexing",
+          "TTL-based cleanup for stale chunks",
+          "Chaining evaluation steps in retriever workflows",
+          "Retry and error handling across DAG tasks"
+        ]
+      }
+    ],
+    "Module 2: LangServe & API Deployment": [
+      {
+        "name": "Serving RAG Chains via API",
+        "subtopics": [
+          "Deploying LangChain or LlamaIndex via LangServe",
+          "Enabling streaming and tool-calling responses",
+          "Exposing document upload and generation endpoints",
+          "Containerizing LangServe for scalable deployment"
+        ]
+      }
+    ],
+    "Module 3: Vector DB Architecture for RAG": [
+      {
+        "name": "Indexing Strategies for Efficient Retrieval",
+        "subtopics": [
+          "Using Qdrant, Chroma, or Weaviate with multi-tenant configs",
+          "Implementing hybrid dense + sparse search",
+          "Metadata filtering and collection-level access control",
+          "Vector cache, persistent memory, and warm start optimization"
+        ]
+      }
+    ],
+    "Module 4: Retriever Evaluation & Maintenance": [
+      {
+        "name": "Continuous Retrieval Quality Monitoring",
+        "subtopics": [
+          "Logging evaluator scores: relevance, coverage, ranking",
+          "Auto-expiry and TTL-based index maintenance",
+          "Detecting drift in retriever performance",
+          "Reindexing, retraining, or fallback triggers"
+        ]
+      }
+    ]
+  }
+
+
+,
+
+
+
+
+  "Model Context Protocol (MCP) for Secure Agent Integration": {
+    "Module 1: MCP Fundamentals & Architecture": [
+      {
+        "name": "Understanding Model Context Protocol",
+        "subtopics": [
+          "What is MCP and why it matters in agentic systems",
+          "Client–server architecture for tool execution",
+          "Supported transports: HTTP SSE, WebSocket, Stdio",
+          "Handling session context and tool metadata"
+        ]
+      }
+    ],
+    "Module 2: Secure Setup & Configuration": [
+      {
+        "name": "Running MCP in Production Environments",
+        "subtopics": [
+          "Deploying MCP server with auth and sandboxing",
+          "Registering tools with validation and schema",
+          "Using OAuth2, API keys, and JWT for access control",
+          "Logging tool calls and failures for audits"
+        ]
+      }
+    ],
+    "Module 3: Integration with LLMs and Agent Frameworks": [
+      {
+        "name": "Connecting MCP to LangGraph and AutoGen",
+        "subtopics": [
+          "Using MCP for secure tool calling from LLMs",
+          "Passing context across agents and tools",
+          "Fallback logic on tool errors using session memory",
+          "Handling multi-step workflows through MCP"
+        ]
+      }
+    ],
+    "Module 4: Scaling & Performance Optimization": [
+      {
+        "name": "Improving Throughput and Observability",
+        "subtopics": [
+          "Horizontal scaling with multiple MCP servers",
+          "Parallel tool execution and token caching",
+          "Integrating LangSmith or OpenTelemetry with MCP",
+          "Optimizing latency in multi-agent tool workflows"
+        ]
+      }
+    ]
+  }
+,
+
+
+
+
+  "AgentOps – LangGraph, CrewAI, AutoGen": {
+    "Module 1: Agent DAGs with LangGraph": [
+      {
+        "name": "Graph-Based Agent Orchestration",
+        "subtopics": [
+          "Designing agent workflows with nodes and edges",
+          "Edge-triggered retries, memory transitions, and fallback paths",
+          "State persistence and token-aware context passing",
+          "Debugging with traceable execution graphs"
+        ]
+      }
+    ],
+    "Module 2: Execution Models & Failure Handling": [
+      {
+        "name": "Handling Cold Starts and Failures",
+        "subtopics": [
+          "Token-caching and memory-aware restarts",
+          "Cold-start bootstrapping and session reloads",
+          "Fallback agents for tool/LLM unavailability",
+          "Retry loops and timeout policies"
+        ]
+      }
+    ],
+    "Module 3: Managing Agents with CrewAI": [
+      {
+        "name": "Structured Multi-Agent Management",
+        "subtopics": [
+          "Assigning roles, tools, and memory to each agent",
+          "Planning and delegation strategies in CrewAI",
+          "Chaining round-based or parallel agents",
+          "Visualizing agent task graphs and outcomes"
+        ]
+      }
+    ],
+    "Module 4: AgentOps & Observability": [
+      {
+        "name": "Tracing and Monitoring Agent Behavior",
+        "subtopics": [
+          "Logging retries, cold starts, and token usage",
+          "Tracing tool calls, memory updates, and prompt changes",
+          "Using LangSmith and Langtrace to inspect execution flows",
+          "Visualizing per-agent stats: latency, failures, branching"
+        ]
+      }
+    ]
+  }
+,
+
+
+  "Observability & Tracing – LangSmith, Langtrace, Langfuse": {
+    "Module 1: End-to-End Tracing Techniques": [
+      {
+        "name": "Capturing Full Execution Flows",
+        "subtopics": [
+          "Logging inputs, retries, tool calls, and outputs",
+          "Tracking agent chains, memory state, and edge transitions",
+          "Session-level trace IDs for persistent interactions",
+          "Diagnosing tool failures and latency spikes"
+        ]
+      }
+    ],
+    "Module 2: OpenTelemetry & Tracing Pipelines": [
+      {
+        "name": "Exporting Traces for External Observability",
+        "subtopics": [
+          "Using OpenTelemetry to stream trace data",
+          "Capturing spans from LangChain, LangGraph, CrewAI",
+          "Integrating with Grafana, Jaeger, Prometheus",
+          "Metadata tagging for filtering and analysis"
+        ]
+      }
+    ],
+    "Module 3: Observability with LangSmith + Prometheus": [
+      {
+        "name": "Monitoring GenAI Application Health",
+        "subtopics": [
+          "Visualizing latency, token usage, retries, and cost",
+          "Per-agent or per-session dashboard views",
+          "Tracking evaluator scores and prompt performance",
+          "Debugging drift or output failure via LangSmith UI"
+        ]
+      }
+    ],
+    "Module 4: Advanced Monitoring Signals": [
+      {
+        "name": "Detecting Drift, Hallucination, and Anomalies",
+        "subtopics": [
+          "Tracking token drift and hallucination trends",
+          "Retry heatmaps for identifying unstable paths",
+          "Alerts for spikes in latency, cost, or retries",
+          "Using evaluator feedback to drive insights"
+        ]
+      }
+    ]
+  }
+
+,
+
+
+
+  "Cost Optimization & Token Analytics": {
+    "Module 1: Token-Level Logging": [
+      {
+        "name": "Tracking Usage at Granular Scale",
+        "subtopics": [
+          "Logging input/output/total tokens per request",
+          "Attributing usage to prompts, tools, users, and models",
+          "Token tracking across agents, sessions, and pipelines",
+          "Aggregating logs across OpenAI, Claude, Ollama, and local models"
+        ]
+      }
+    ],
+    "Module 2: Feedback Loop Integration": [
+      {
+        "name": "Connecting Feedback to Cost Insights",
+        "subtopics": [
+          "Capturing user feedback and evaluator scores",
+          "Tagging costly completions for review",
+          "Pushing feedback to LangSmith, MLflow, or retraining queues",
+          "Combining quality and cost signals for optimization"
+        ]
+      }
+    ],
+    "Module 3: Operational Alerts": [
+      {
+        "name": "Proactive Monitoring and Alerting",
+        "subtopics": [
+          "Setting alerts for budget overrun, latency spikes, or retries",
+          "Monitoring session- or pipeline-level cost",
+          "Using Prometheus, Langtrace, or Grafana to visualize metrics",
+          "Detecting failed completions or large token bursts"
+        ]
+      }
+    ],
+    "Module 4: Cost Dashboards": [
+      {
+        "name": "Visualizing and Analyzing Token Spend",
+        "subtopics": [
+          "Building dashboards by team, model, API key, or project",
+          "Tracking budget burn over time with trends and anomalies",
+          "Visualizing cost per feature or endpoint",
+          "Using heatmaps to highlight outliers and inefficiencies"
+        ]
+      }
+    ]
+  }
+
+
+,
+
+  "Security & Abuse Prevention in AI Infrastructure": {
+    "Module 1: Authentication & Authorization": [
+      {
+        "name": "Securing Access to GenAI Systems",
+        "subtopics": [
+          "Using OAuth2 and JWT for LLM endpoint protection",
+          "Implementing role-based access control (RBAC)",
+          "Enforcing tenant isolation for multi-user systems",
+          "Managing session-based authentication tokens"
+        ]
+      }
+    ],
+    "Module 2: Prompt Injection Protection": [
+      {
+        "name": "Guarding Against Prompt-Based Exploits",
+        "subtopics": [
+          "Detecting prompt injection attempts and escape patterns",
+          "Input sanitization and static prompt wrapping",
+          "Applying guardrails to control output scope",
+          "Using model-side filters for behavior constraints"
+        ]
+      }
+    ],
+    "Module 3: Rate Limiting & Abuse Control": [
+      {
+        "name": "Preventing Overuse and Abuse of LLM Services",
+        "subtopics": [
+          "Token-based and tier-based rate limiting",
+          "Per-user, per-endpoint, and per-prompt throttling",
+          "Limiting retries and cost per request/session",
+          "Logging and alerting on abuse patterns"
+        ]
+      }
+    ],
+    "Module 4: Secrets & Key Management": [
+      {
+        "name": "Securing Configuration and Access Tokens",
+        "subtopics": [
+          "Storing secrets using vaults and environment injection",
+          "Automating secret rotation and expiration",
+          "Restricting key access by role, scope, or tool",
+          "Auditing secret access and enforcing zero-trust policies"
+        ]
+      }
+    ]
+  }
+
+
+,
+
+
+
+  "Governance, Compliance & Red Teaming": {
+    "Module 1: Regulatory Schema Integration": [
+      {
+        "name": "Aligning with AI Compliance Standards",
+        "subtopics": [
+          "Logging usage aligned with GDPR, SOC2, and AI Act",
+          "Implementing consent-aware prompt and response flows",
+          "Storing audit logs and evaluator data securely",
+          "Designing privacy-first GenAI interaction flows"
+        ]
+      }
+    ],
+    "Module 2: Prompt Governance": [
+      {
+        "name": "Policy-Based Prompt Management",
+        "subtopics": [
+          "Tagging prompts with sensitivity and risk levels",
+          "Restricting dangerous or misleading prompt patterns",
+          "Maintaining prompt versioning with approvals",
+          "Moderating system, user, and generated prompts"
+        ]
+      }
+    ],
+    "Module 3: Adversarial Testing & Defense": [
+      {
+        "name": "Red Teaming for GenAI Systems",
+        "subtopics": [
+          "Using meta-prompts and attack inputs for safety testing",
+          "Simulating prompt injection and jailbreak scenarios",
+          "Auditing LLM responses to adversarial behavior",
+          "Mitigating unsafe completions with guardrails"
+        ]
+      }
+    ],
+    "Module 4: Continuous Audit & Alerts": [
+      {
+        "name": "Real-Time Risk Monitoring",
+        "subtopics": [
+          "Streaming audit logs to Langfuse and Prometheus",
+          "Triggering alerts on misuse patterns or prompt flags",
+          "Flagging agent responses using evaluator signals",
+          "Escalating for retraining or moderation when thresholds are crossed"
+        ]
+      }
+    ]
+  }
+
+,
+
+
+
+
+  "Multi-Cloud & Hybrid AI Deployment": {
+    "Module 1: Serving Across Cloud LLM APIs": [
+      {
+        "name": "Integrating Multi-Vendor LLM APIs",
+        "subtopics": [
+          "Using GPT on Azure OpenAI, Claude on AWS Bedrock, LLaMA on Vertex AI",
+          "Routing dynamically between cloud-hosted LLMs",
+          "Standardizing headers, tags, and compatibility layers",
+          "Unifying logging and cost tracking across clouds"
+        ]
+      }
+    ],
+    "Module 2: Resilience and Fallbacks": [
+      {
+        "name": "Ensuring Uptime and Fail-Safe Behavior",
+        "subtopics": [
+          "Implementing auto-failover for cloud model APIs",
+          "Latency-aware API routing strategies",
+          "Designing fallback workflows for outages or quota exhaustion",
+          "Retry policies with backoff and circuit breakers"
+        ]
+      }
+    ],
+    "Module 3: IaC for Cross-Cloud GenAI Infra": [
+      {
+        "name": "Infrastructure as Code for Multi-Cloud",
+        "subtopics": [
+          "Using Terraform and Kustomize across providers",
+          "Parameterizing IaC modules for reuse and portability",
+          "Version controlling cloud deployments with GitOps",
+          "Building cross-cloud CI/CD workflows and dashboards"
+        ]
+      }
+    ],
+    "Module 4: Hybrid Cloud + Local Orchestration": [
+      {
+        "name": "Combining Local and Cloud Models",
+        "subtopics": [
+          "Using Ollama, LM Studio, or local vLLM with cloud LLMs",
+          "Fallback logic for offline or cost-sensitive scenarios",
+          "Vector DB routing based on data locality and latency",
+          "Merging embeddings or completions from local and remote sources"
+        ]
+      }
+    ]
+  }
+
+,
+
+  "Enterprise AIOps Tooling (Bonus Track)": {
+    "Module 1: Traditional AIOps Platforms Overview": [
+      {
+        "name": "Overview of Enterprise AIOps Tools",
+        "subtopics": [
+          "Understanding Splunk, Dynatrace, BigPanda, Moogsoft, and New Relic",
+          "Strengths in log monitoring, root cause analysis, and event correlation",
+          "Limitations in model observability and token-level insights",
+          "Integration points with LLM pipelines and GenAI tools"
+        ]
+      }
+    ],
+    "Module 2: SIEM & SOC Integration": [
+      {
+        "name": "Security Operations Integration",
+        "subtopics": [
+          "Streaming GenAI logs into SIEM systems",
+          "Linking Langtrace or Langfuse alerts to SOC dashboards",
+          "Detecting prompt injection, token abuse, or misuse via alerts",
+          "Auditing API and tool access across agents"
+        ]
+      }
+    ],
+    "Module 3: Tool Chaining and External Automation": [
+      {
+        "name": "Connecting Observability to Incident Management",
+        "subtopics": [
+          "Creating tickets or escalation paths in ServiceNow or PagerDuty",
+          "Webhooks and automation triggers from GenAI monitoring tools",
+          "Bridging modern agent logs into legacy ops flows",
+          "Building cross-platform operational workflows"
+        ]
+      }
+    ],
+    "Module 4: Limitations and Modernization Strategies": [
+      {
+        "name": "Upgrading Traditional AIOps for GenAI Readiness",
+        "subtopics": [
+          "Recognizing limitations of token-unaware systems",
+          "Using OpenTelemetry and LangSmith to extend observability",
+          "Connecting legacy dashboards with modern tracing backends",
+          "Planning migration paths toward GenAI-native infrastructure"
+        ]
+      }
+    ]
+  }
+
+
+
+
+//   "Production & Deployment": 
+    
+
+  
+}
+
+
+const Curriculum = () => {
+  return (
+    <div className="my-20">
+      {/* Section Header */}
+      <div className="container mx-auto flex justify-center items-center flex-col my-10 px-4">
+        <BoxReveal>
+          {/* Apostrophe escaped to avoid build error */}
+          <h2 className="capitalize text-[3rem] md:text-5xl font-semibold text-center pb-12 bg-gradient-to-r from-[#8C263C] to-[#B8336A] bg-clip-text text-transparent">
+            AIOPS&apos; Course Syllabus
+          </h2>
+        </BoxReveal>
+      </div>
+
+      {/* Accordion Timeline */}
+      <div className="container mx-auto px-4 max-w-6xl">
+        <Accordion type="single" collapsible className="w-full space-y-4">
+          {Object.entries(curriculumData).map(([section, modules], sIdx) => (
+            <AccordionItem
+              key={sIdx}
+              value={`section-${sIdx}`}
+              className="border-2 border-[#8C263C] rounded-3xl overflow-hidden shadow-lg hover:shadow-xl transition-shadow"
+            >
+              <AccordionTrigger className="focus:outline-none text-xl font-semibold text-left px-6 py-4 hover:bg-gradient-to-r hover:from-[#8C263C]/5 hover:to-[#B8336A]/5">
+                <span className="text-[#8C263C]">{`Section ${sIdx + 1}: ${section}`}</span>
+              </AccordionTrigger>
+              <AccordionContent>
+                <Accordion type="single" collapsible className="w-full space-y-3">
+                  {Object.entries(modules).map(([module, topics], mIdx) => (
+                    <AccordionItem
+                      key={mIdx}
+                      value={`module-${sIdx}-${mIdx}`}
+                      className="border border-[#8C263C] rounded-2xl mx-4 overflow-hidden"
+                    >
+                      <AccordionTrigger className="focus:outline-none text-lg font-medium text-left px-5 py-3 hover:bg-gray-50">
+                        <span className="text-[#8C263C]">{module}</span>
+                      </AccordionTrigger>
+                      <AccordionContent>
+                        <Accordion type="single" collapsible className="w-full space-y-3">
+                          {topics.map((topic, tIdx) => (
+                            <div key={tIdx} className="flex items-start">
+                              {/* Timeline line & dot */}
+                              <div className="relative flex flex-col items-center mr-4 mt-6">
+                                {tIdx > 0 && <div className="w-px h-6 bg-[#8C263C] mb-1" />}
+                                <Dot />
+                                {tIdx < topics.length - 1 && <div className="w-px h-full bg-[#8C263C] mt-1" />}
+                              </div>
+
+                              {/* Topic accordion */}
+                              <AccordionItem
+                                value={`topic-${sIdx}-${mIdx}-${tIdx}`}
+                                className="flex-1 border border-[#8C263C] rounded-xl overflow-hidden mb-2"
+                              >
+                                <AccordionTrigger className="focus:outline-none text-base font-medium text-left px-4 py-3 hover:bg-gray-50">
+                                  <span className="text-[#8C263C]">{topic.name}</span>
+                                </AccordionTrigger>
+                                <AccordionContent>
+                                  <div className="p-4 pt-0 space-y-2">
+                                    {topic.subtopics.map((sub, subIdx) => (
+                                      <div
+                                        key={subIdx}
+                                        className="pl-4 pr-4 py-3 bg-gray-50 rounded-lg border-l-4 border-[#8C263C]"
+                                      >
+                                        <p className="text-sm lg:text-base text-gray-700 leading-relaxed">
+                                          {sub}
+                                        </p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </AccordionContent>
+                              </AccordionItem>
+                            </div>
+                          ))}
+                        </Accordion>
+                      </AccordionContent>
+                    </AccordionItem>
+                  ))}
+                </Accordion>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
+
+      {/* Download Brochure CTA */}
+      <div className="w-full flex justify-center mt-12">
+        <a
+          href="/download-brochure?requestedFor=Agentic+AI+Course+Brochure&brochure=agentic_ai_brochure.pdf"
+          className="text-white px-8 py-4 rounded-full bg-gradient-to-r from-[#8C263C] to-[#B8336A] hover:from-[#7A1E2F] hover:to-[#A02C5A] transition-all duration-300 shadow-lg hover:shadow-xl transform hover:scale-105 font-semibold"
+        >
+          Download Brochure
+        </a>
+      </div>
+    </div>
+  );
+};
+
+export default Curriculum;
